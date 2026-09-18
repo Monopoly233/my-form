@@ -77,7 +77,7 @@ export function Home() {
         {/* Create post bar */}
         {user && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: '8px 12px', marginBottom: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--bg3)', border: '1px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>👤</div>
+            <div onClick={() => navigate(`/u/${user.id}`)} style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--bg3)', border: '1px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>👤</div>
             <input
               readOnly
               placeholder="发布新帖子..."

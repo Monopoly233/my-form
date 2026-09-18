@@ -18,7 +18,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     if (res.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
       throw new Error('请先登录')
     }
     throw new Error(data.error ?? `HTTP ${res.status}`)

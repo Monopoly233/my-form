@@ -2,7 +2,9 @@ import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { timeAgo } from '../lib/time'
 import { api } from '../lib/api'
+import { shareUrl, threadShareUrl } from '../lib/share'
 import { useAuth } from '../store/auth'
+import { useToast } from '../store/toast'
 import type { ThreadListItem } from '@my-forum/shared'
 
 function stripHtml(html: string): string {
@@ -27,6 +29,7 @@ type ReactionState = { likes: number; dislikes: number; myReaction: 'like' | 'di
 export function ThreadCard({ thread }: { thread: ThreadWithExtra }) {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { show } = useToast()
   const preview = thread.firstPostContent ? stripHtml(thread.firstPostContent).slice(0, 300) : ''
   const img = thread.firstPostContent ? firstImage(thread.firstPostContent) : null
 
@@ -128,7 +131,17 @@ export function ThreadCard({ thread }: { thread: ThreadWithExtra }) {
           <button className="action-btn" onClick={() => navigate(`/t/${thread.id}`)}>
             💬 {thread.replyCount} 条评论
           </button>
-          <button className="action-btn">
+          <button
+            className="action-btn"
+            onClick={async () => {
+              try {
+                const result = await shareUrl(threadShareUrl(thread.id), thread.title)
+                if (result === 'copied') show('链接已复制', 'success')
+              } catch {
+                show('分享失败', 'error')
+              }
+            }}
+          >
             ↗ 分享
           </button>
           <button className="action-btn" style={{ color: 'var(--text2)' }}>

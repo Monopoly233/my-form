@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
+import { shareUrl, threadShareUrl } from '../lib/share'
+import { setPageMeta, stripHtml, firstImageSrc, absoluteUrl } from '../lib/meta'
 import { timeAgo } from '../lib/time'
 import { Avatar } from '../components/Avatar'
 import { Editor } from '../components/Editor'
@@ -240,6 +242,9 @@ export function ThreadPage() {
   const [submitting, setSubmitting] = useState(false)
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
   const [opReaction, setOpReaction] = useState<ReactionState>({ likes: 0, dislikes: 0, myReaction: null })
+  const [editingOp, setEditingOp] = useState(false)
+  const [editOpTitle, setEditOpTitle] = useState('')
+  const [editOpContent, setEditOpContent] = useState('')
 
   const loadPosts = useCallback(() => {
     if (!id) return
@@ -254,6 +259,21 @@ export function ThreadPage() {
       .then((r) => setThread(r.thread))
       .catch(() => navigate('/'))
   }, [id])
+
+  useEffect(() => {
+    if (!thread) return
+    const raw = thread.firstPostContent ?? posts[0]?.content ?? ''
+    const description = stripHtml(raw).slice(0, 200) || `#${thread.categoryName} · ${thread.authorDisplayName || thread.authorUsername}`
+    const img = firstImageSrc(raw)
+    setPageMeta({
+      title: thread.title,
+      description,
+      image: img ? absoluteUrl(img) : null,
+      url: threadShareUrl(thread.id),
+      type: 'article',
+    })
+    return () => setPageMeta({})
+  }, [thread, posts])
 
   useEffect(() => { loadPosts() }, [loadPosts])
 
@@ -334,6 +354,18 @@ export function ThreadPage() {
     }
   }
 
+  async function saveOpEdit() {
+    if (!opPost) return
+    try {
+      await api.patch(`/posts/${opPost.id}`, { content: editOpContent })
+      show('编辑成功', 'success')
+      setEditingOp(false)
+      loadPosts()
+    } catch (e: unknown) {
+      show(e instanceof Error ? e.message : '编辑失败', 'error')
+    }
+  }
+
   if (!thread) return <div className="spinner">加载中...</div>
 
   const opPost = posts[0]
@@ -394,20 +426,47 @@ export function ThreadPage() {
               {thread.isPinned && <span className="badge badge-pin">📌 置顶</span>}
               {thread.isLocked && <span className="badge badge-lock">🔒 已锁定</span>}
             </div>
-            <div className="post-detail-title">{thread.title}</div>
-            {opPost && (
-              <div
-                className="post-detail-content"
-                dangerouslySetInnerHTML={{ __html: opPost.content }}
-                onClick={(e) => {
-                  const t = e.target as HTMLElement
-                  if (t.tagName === 'IMG') setLightboxSrc((t as HTMLImageElement).src)
-                }}
-              />
+            {editingOp ? (
+              <div>
+                <div className="form-group" style={{ marginBottom: 8 }}>
+                  <input value={editOpTitle} onChange={(e) => setEditOpTitle(e.target.value)} style={{ fontWeight: 700, fontSize: 16 }} maxLength={200} />
+                </div>
+                <Editor content={editOpContent} onChange={setEditOpContent} placeholder="编辑内容..." />
+                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <button className="btn-primary btn-sm" onClick={saveOpEdit}>保存</button>
+                  <button className="btn-ghost btn-sm" onClick={() => setEditingOp(false)}>取消</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="post-detail-title">{thread.title}</div>
+                {opPost && (
+                  <div
+                    className="post-detail-content"
+                    dangerouslySetInnerHTML={{ __html: opPost.content }}
+                    onClick={(e) => {
+                      const t = e.target as HTMLElement
+                      if (t.tagName === 'IMG') setLightboxSrc((t as HTMLImageElement).src)
+                    }}
+                  />
+                )}
+              </>
             )}
             <div className="post-detail-actions">
               <button className="action-btn">💬 {thread.replyCount} 条评论</button>
-              <button className="action-btn">↗ 分享</button>
+              <button
+                className="action-btn"
+                onClick={async () => {
+                  try {
+                    const result = await shareUrl(threadShareUrl(thread.id), thread.title)
+                    if (result === 'copied') show('链接已复制', 'success')
+                  } catch {
+                    show('分享失败', 'error')
+                  }
+                }}
+              >
+                ↗ 分享
+              </button>
               {(user?.role === 'superadmin' || user?.role === 'moderator') && (
                 <>
                   <button
@@ -427,9 +486,14 @@ export function ThreadPage() {
                 </>
               )}
               {(user?.id === thread.userId || user?.role === 'superadmin' || user?.role === 'moderator') && (
-                <button className="action-btn" style={{ color: 'var(--danger)' }} onClick={deleteThread}>
-                  🗑 删除帖子
-                </button>
+                <>
+                  <button className="action-btn" onClick={() => { setEditOpTitle(thread.title); setEditOpContent(opPost?.content ?? ''); setEditingOp(true) }}>
+                    ✏️ 编辑帖子
+                  </button>
+                  <button className="action-btn" style={{ color: 'var(--danger)' }} onClick={deleteThread}>
+                    🗑 删除帖子
+                  </button>
+                </>
               )}
             </div>
           </div>

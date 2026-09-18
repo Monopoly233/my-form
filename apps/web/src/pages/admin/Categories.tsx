@@ -25,10 +25,6 @@ export function AdminCategories() {
       .finally(() => setLoading(false))
   }, [])
 
-  function autoSlug(name: string) {
-    return name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-')
-  }
-
   async function createCategory() {
     if (!newName.trim() || !newSlug.trim()) return
     try {
@@ -110,7 +106,7 @@ export function AdminCategories() {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2 style={{ fontSize: 18, fontWeight: 700 }}>板块管理</h2>
-        <button className="btn-primary btn-sm" onClick={() => setCreating((v) => !v)}>
+        <button className="btn-primary btn-sm" onClick={() => { setCreating((v) => !v); setNewName(''); setNewSlug(''); setNewDesc('') }}>
           {creating ? '取消' : '+ 新建板块'}
         </button>
       </div>
@@ -123,7 +119,7 @@ export function AdminCategories() {
             <label>板块名称</label>
             <input
               value={newName}
-              onChange={(e) => { setNewName(e.target.value); setNewSlug(autoSlug(e.target.value)) }}
+              onChange={(e) => setNewName(e.target.value)}
               placeholder="例如：技术讨论"
             />
           </div>
@@ -141,7 +137,7 @@ export function AdminCategories() {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn-primary btn-sm" onClick={createCategory}>创建</button>
-            <button className="btn-ghost btn-sm" onClick={() => setCreating(false)}>取消</button>
+            <button className="btn-ghost btn-sm" onClick={() => { setCreating(false); setNewName(''); setNewSlug(''); setNewDesc('') }}>取消</button>
           </div>
         </div>
       )}

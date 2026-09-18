@@ -103,6 +103,7 @@ route.get('/:id', async (c) => {
       categoryName: categories.name,
       categorySlug: categories.slug,
       replyCount: sql<number>`MAX(0, (SELECT COUNT(*) - 1 FROM ${posts} WHERE ${posts.threadId} = ${threads.id} AND ${posts.isDeleted} = 0))`,
+      firstPostContent: sql<string>`(SELECT content FROM ${posts} WHERE ${posts.threadId} = ${threads.id} AND ${posts.isDeleted} = 0 ORDER BY ${posts.id} ASC LIMIT 1)`,
     })
     .from(threads)
     .leftJoin(users, eq(threads.userId, users.id))
@@ -160,16 +161,14 @@ authRoute.post('/', requireAuth, async (c) => {
 
   const author = await db.select({ username: users.username }).from(users).where(eq(users.id, sub)).limit(1)
 
-  await Promise.all([
-    db.insert(posts).values({ threadId: thread.id, userId: sub, content: body.content }),
-    indexThread(db, {
-      threadId: thread.id,
-      title: thread.title,
-      content: body.content,
-      authorUsername: author[0]?.username ?? '',
-      createdAt: thread.createdAt,
-    }),
-  ])
+  await db.insert(posts).values({ threadId: thread.id, userId: sub, content: body.content })
+  indexThread(db, {
+    threadId: thread.id,
+    title: thread.title,
+    content: body.content,
+    authorUsername: author[0]?.username ?? '',
+    createdAt: thread.createdAt,
+  }).catch(() => {})
 
   return c.json({ thread }, 201)
 })

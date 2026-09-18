@@ -131,14 +131,14 @@ authRoute.post('/', requireAuth, async (c) => {
       threadAuthorId: thread[0].userId,
       parentPostAuthorId,
     }),
-    indexPost(db, {
-      postId: newPost.id,
-      threadId: body.threadId,
-      content: body.content,
-      authorUsername: author[0]?.username ?? '',
-      createdAt: newPost.createdAt,
-    }),
   ])
+  indexPost(db, {
+    postId: newPost.id,
+    threadId: body.threadId,
+    content: body.content,
+    authorUsername: author[0]?.username ?? '',
+    createdAt: newPost.createdAt,
+  }).catch(() => {})
 
   return c.json({ post: newPost }, 201)
 })

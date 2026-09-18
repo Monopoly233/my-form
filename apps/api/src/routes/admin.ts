@@ -202,8 +202,11 @@ route.post('/categories', async (c) => {
       sortOrder: body.sortOrder ?? 0,
     }).returning()
     return c.json({ category: result[0] }, 201)
-  } catch {
-    return c.json({ error: 'slug already exists' }, 409)
+  } catch (e) {
+    console.error('create category error:', e)
+    const msg = e instanceof Error ? e.message : String(e)
+    if (msg.includes('UNIQUE')) return c.json({ error: 'slug already exists' }, 409)
+    return c.json({ error: msg }, 500)
   }
 })
 

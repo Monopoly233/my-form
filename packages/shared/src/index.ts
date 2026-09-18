@@ -139,6 +139,7 @@ export type ThreadDetail = Thread & {
   categoryName: string
   categorySlug: string
   replyCount: number
+  firstPostContent?: string
 }
 
 export type PostWithAuthor = Post & {

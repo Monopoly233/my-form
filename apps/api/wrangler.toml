@@ -14,5 +14,5 @@ bucket_name = "my-forum-assets"
 
 [vars]
 ENVIRONMENT = "production"
-CORS_ORIGIN = "https://40dcd8d2.free-form-e8p.pages.dev"
+CORS_ORIGIN = "https://my-forum-web.pages.dev"
 # JWT_SECRET 和 TURNSTILE_SECRET 用 wrangler secret 单独设置，不写在这里
